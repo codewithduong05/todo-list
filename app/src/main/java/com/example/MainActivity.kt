@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        container = SnapKeepContainer(applicationContext)
+        container = SnapKeepContainer.getInstance(applicationContext)
 
         setContent {
             val viewModel: SnapKeepViewModel = viewModel(
@@ -224,6 +224,7 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
                                 onEntryClick = { entryId ->
                                     navController.navigate(SnapKeepRoute.EntryDetail(entryId))
                                 },
+                                onToggleTaskDone = viewModel::toggleTaskCompleted,
                                 onNewNote = {
                                     navController.navigate(
                                         SnapKeepRoute.EntryEditor(
@@ -236,6 +237,14 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
                                     navController.navigate(
                                         SnapKeepRoute.EntryEditor(
                                             entryType = EntryType.PRODUCT.value,
+                                            defaultCategoryId = homeState.selectedCategoryId
+                                        )
+                                    )
+                                },
+                                onNewTask = {
+                                    navController.navigate(
+                                        SnapKeepRoute.EntryEditor(
+                                            entryType = EntryType.TASK.value,
                                             defaultCategoryId = homeState.selectedCategoryId
                                         )
                                     )
@@ -280,6 +289,9 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
                         }
 
                         composable<SnapKeepRoute.Settings> {
+                            LaunchedEffect(Unit) {
+                                viewModel.refreshStorageInfo()
+                            }
                             SettingsScreen(
                                 uiState = settingsState,
                                 onThemeChange = viewModel::setThemePreference,
@@ -311,6 +323,8 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
                                     )
                                 },
                                 onTogglePin = viewModel::togglePin,
+                                onToggleTaskDone = viewModel::toggleTaskCompleted,
+                                onToggleChecklistItem = viewModel::toggleChecklistItem,
                                 onToggleArchive = viewModel::toggleArchive,
                                 onSoftDelete = viewModel::softDelete,
                                 onRestore = viewModel::restore,
@@ -334,7 +348,7 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
                                 onCreateCameraTarget = viewModel::createCameraCaptureUri,
                                 onImportGalleryImage = viewModel::importGalleryImage,
                                 onCompressCameraFile = viewModel::compressCameraImage,
-                                onSave = { id, type, title, desc, img, thumb, catId, price, color, pinned ->
+                                onSave = { id, type, title, desc, img, thumb, extraImgs, catId, price, color, pinned, completed, checklist ->
                                     viewModel.saveEntry(
                                         id = id,
                                         type = type,
@@ -342,10 +356,13 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
                                         description = desc,
                                         localImagePath = img,
                                         thumbnailPath = thumb,
+                                        extraImagesJson = extraImgs,
                                         categoryId = catId,
                                         price = price,
                                         color = color,
-                                        isPinned = pinned
+                                        isPinned = pinned,
+                                        isCompleted = completed,
+                                        checklistJson = checklist
                                     )
                                 },
                                 onBack = { navController.popBackStack() }

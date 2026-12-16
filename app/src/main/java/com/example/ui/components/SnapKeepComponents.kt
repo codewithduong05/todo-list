@@ -16,37 +16,50 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudQueue
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.R
 import com.example.data.local.entity.CategoryEntity
 import com.example.data.local.entity.EntryEntity
 import com.example.data.model.EntryType
 import com.example.data.model.SyncStatus
+import com.example.data.repository.parseChecklist
+import com.example.data.repository.parseExtraImagePaths
 import com.example.data.sync.SyncPhase
 import com.example.data.sync.SyncState
 import com.example.ui.theme.CardTint
@@ -56,10 +69,10 @@ import com.example.ui.theme.StatusOffline
 import com.example.ui.theme.StatusPending
 import com.example.ui.theme.StatusSynced
 import java.io.File
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToLong
 
 @Composable
 fun SyncStatusPill(
@@ -184,12 +197,23 @@ fun EntryCard(
     category: CategoryEntity?,
     isGrid: Boolean,
     onClick: () -> Unit,
+    onToggleTaskDone: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
-    val tint = CardTint.fromKey(entry.color).resolve(isDark)
-    val isProduct = entry.type == EntryType.PRODUCT.value
-    val imageModel = resolveEntryThumbnailModel(entry)
+    val tint = remember(entry.color, isDark) { CardTint.fromKey(entry.color).resolve(isDark) }
+    val entryType = remember(entry.type) { EntryType.fromValue(entry.type) }
+    val imageModel = remember(entry.id, entry.thumbnailPath, entry.localImagePath, entry.cloudImageUrl) {
+        resolveEntryThumbnailModel(entry)
+    }
+    val extraImageCount = remember(entry.extraImagesJson) {
+        parseExtraImagePaths(entry.extraImagesJson).size
+    }
+    val checklist = remember(entry.checklistJson) {
+        if (entryType == EntryType.TASK) parseChecklist(entry.checklistJson) else emptyList()
+    }
+    val isTaskDone = entryType == EntryType.TASK && entry.isCompleted
 
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -198,6 +222,7 @@ fun EntryCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (isTaskDone) 0.78f else 1f)
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .testTag("entry_card_${entry.id}")
@@ -205,26 +230,75 @@ fun EntryCard(
         if (isGrid) {
             Column {
                 if (imageModel != null) {
-                    AsyncImage(
-                        model = imageModel,
-                        contentDescription = entry.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(136.dp)
-                    )
+                    Box {
+                        AsyncImage(
+                            model = remember(imageModel) {
+                                ImageRequest.Builder(context)
+                                    .data(imageModel)
+                                    .size(420)
+                                    .build()
+                            },
+                            contentDescription = entry.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(136.dp)
+                        )
+                        if (extraImageCount > 0) {
+                            ExtraPhotoCountBadge(
+                                count = extraImageCount,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(8.dp)
+                            )
+                        }
+                    }
                 }
                 Column(modifier = Modifier.padding(14.dp)) {
-                    EntryCardHeaderRow(entry = entry, isProduct = isProduct)
+                    EntryCardHeaderRow(entry = entry, entryType = entryType)
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = entry.title.ifBlank { stringResource(R.string.label_title) },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (entry.description.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (entryType == EntryType.TASK && onToggleTaskDone != null) {
+                            IconButton(
+                                onClick = { onToggleTaskDone(entry.id) },
+                                modifier = Modifier.testTag("card_task_toggle_${entry.id}")
+                            ) {
+                                Icon(
+                                    imageVector = if (entry.isCompleted) {
+                                        Icons.Filled.CheckBox
+                                    } else {
+                                        Icons.Filled.CheckBoxOutlineBlank
+                                    },
+                                    contentDescription = stringResource(
+                                        if (entry.isCompleted) R.string.label_task_done else R.string.label_task_todo
+                                    ),
+                                    tint = if (entry.isCompleted) {
+                                        StatusSynced
+                                    } else {
+                                        MaterialTheme.colorScheme.secondary
+                                    },
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = entry.title.ifBlank { stringResource(R.string.label_title) },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                textDecoration = if (isTaskDone) TextDecoration.LineThrough else TextDecoration.None
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (checklist.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        ChecklistMiniPreview(checklist = checklist)
+                    } else if (entry.description.isNotBlank()) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = entry.description,
@@ -235,7 +309,12 @@ fun EntryCard(
                         )
                     }
                     Spacer(modifier = Modifier.height(10.dp))
-                    EntryCardFooterRow(entry = entry, category = category)
+                    EntryCardFooterRow(
+                        entry = entry,
+                        category = category,
+                        checklistDone = checklist.count { it.isDone },
+                        checklistTotal = checklist.size
+                    )
                 }
             }
         } else {
@@ -245,23 +324,63 @@ fun EntryCard(
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (entryType == EntryType.TASK && onToggleTaskDone != null) {
+                    IconButton(
+                        onClick = { onToggleTaskDone(entry.id) },
+                        modifier = Modifier.testTag("card_task_toggle_${entry.id}")
+                    ) {
+                        Icon(
+                            imageVector = if (entry.isCompleted) {
+                                Icons.Filled.CheckBox
+                            } else {
+                                Icons.Filled.CheckBoxOutlineBlank
+                            },
+                            contentDescription = stringResource(
+                                if (entry.isCompleted) R.string.label_task_done else R.string.label_task_todo
+                            ),
+                            tint = if (entry.isCompleted) {
+                                StatusSynced
+                            } else {
+                                MaterialTheme.colorScheme.secondary
+                            },
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
                 if (imageModel != null) {
-                    AsyncImage(
-                        model = imageModel,
-                        contentDescription = entry.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(76.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                    )
+                    Box {
+                        AsyncImage(
+                            model = remember(imageModel) {
+                                ImageRequest.Builder(context)
+                                    .data(imageModel)
+                                    .size(200)
+                                    .build()
+                            },
+                            contentDescription = entry.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(76.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                        if (extraImageCount > 0) {
+                            ExtraPhotoCountBadge(
+                                count = extraImageCount,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(4.dp)
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.width(12.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    EntryCardHeaderRow(entry = entry, isProduct = isProduct)
+                    EntryCardHeaderRow(entry = entry, entryType = entryType)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = entry.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            textDecoration = if (isTaskDone) TextDecoration.LineThrough else TextDecoration.None
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -276,7 +395,12 @@ fun EntryCard(
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    EntryCardFooterRow(entry = entry, category = category)
+                    EntryCardFooterRow(
+                        entry = entry,
+                        category = category,
+                        checklistDone = checklist.count { it.isDone },
+                        checklistTotal = checklist.size
+                    )
                 }
             }
         }
@@ -284,7 +408,79 @@ fun EntryCard(
 }
 
 @Composable
-private fun EntryCardHeaderRow(entry: EntryEntity, isProduct: Boolean) {
+private fun ExtraPhotoCountBadge(count: Int, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PhotoLibrary,
+                contentDescription = null,
+                modifier = Modifier.size(11.dp)
+            )
+            Text(
+                text = "+$count",
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChecklistMiniPreview(checklist: List<com.example.data.model.ChecklistItemDto>) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        checklist.take(3).forEach { item ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = if (item.isDone) Icons.Filled.CheckCircle else Icons.Filled.CheckBoxOutlineBlank,
+                    contentDescription = null,
+                    tint = if (item.isDone) StatusSynced else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(13.dp)
+                )
+                Text(
+                    text = item.text,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        textDecoration = if (item.isDone) TextDecoration.LineThrough else TextDecoration.None
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryCardHeaderRow(entry: EntryEntity, entryType: EntryType) {
+    val (icon, labelRes, tint) = when (entryType) {
+        EntryType.PRODUCT -> Triple(
+            Icons.Filled.Inventory2,
+            R.string.filter_products,
+            MaterialTheme.colorScheme.secondary
+        )
+        EntryType.TASK -> Triple(
+            Icons.Filled.TaskAlt,
+            R.string.filter_tasks,
+            if (entry.isCompleted) StatusSynced else MaterialTheme.colorScheme.tertiary
+        )
+        EntryType.NOTE -> Triple(
+            Icons.Outlined.Description,
+            R.string.filter_notes,
+            MaterialTheme.colorScheme.primary
+        )
+    }
+    val typeLabel = stringResource(labelRes)
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -295,17 +491,13 @@ private fun EntryCardHeaderRow(entry: EntryEntity, isProduct: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
-                imageVector = if (isProduct) Icons.Filled.Inventory2 else Icons.Outlined.Description,
-                contentDescription = if (isProduct) stringResource(R.string.filter_products) else stringResource(R.string.filter_notes),
-                tint = if (isProduct) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+                imageVector = icon,
+                contentDescription = typeLabel,
+                tint = tint,
                 modifier = Modifier.size(15.dp)
             )
             Text(
-                text = if (isProduct) {
-                    stringResource(R.string.filter_products).uppercase(Locale.getDefault())
-                } else {
-                    stringResource(R.string.filter_notes).uppercase(Locale.getDefault())
-                },
+                text = typeLabel.uppercase(Locale.getDefault()),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -338,28 +530,49 @@ private fun EntryCardHeaderRow(entry: EntryEntity, isProduct: Boolean) {
 }
 
 @Composable
-private fun EntryCardFooterRow(entry: EntryEntity, category: CategoryEntity?) {
+private fun EntryCardFooterRow(
+    entry: EntryEntity,
+    category: CategoryEntity?,
+    checklistDone: Int,
+    checklistTotal: Int
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        if (category != null) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
-            ) {
-                Text(
-                    text = category.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (category != null) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+                ) {
+                    Text(
+                        text = category.name,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
             }
-        } else {
-            Spacer(modifier = Modifier.width(1.dp))
+            if (checklistTotal > 0) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+                ) {
+                    Text(
+                        text = "$checklistDone/$checklistTotal",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (checklistDone == checklistTotal) StatusSynced else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+            }
         }
 
         if (entry.price != null) {
@@ -388,14 +601,51 @@ fun resolveEntryFullImageModel(entry: EntryEntity): Any? {
     return entry.cloudImageUrl
 }
 
+/**
+ * Formats Vietnamese Dong with space thousand separators (e.g., 150 000 ₫).
+ */
 fun formatPrice(value: Double): String {
-    val formatter = NumberFormat.getCurrencyInstance(Locale.getDefault())
-    return formatter.format(value)
+    val rounded = value.roundToLong()
+    return "${formatGroupedWithSpaces(rounded)} ₫"
+}
+
+fun formatGroupedWithSpaces(amount: Long): String {
+    val negative = amount < 0
+    val digits = kotlin.math.abs(amount).toString()
+    val sb = StringBuilder(digits.length + digits.length / 3)
+    var count = 0
+    for (i in digits.length - 1 downTo 0) {
+        if (count > 0 && count % 3 == 0) {
+            sb.append(' ')
+        }
+        sb.append(digits[i])
+        count++
+    }
+    if (negative) sb.append('-')
+    return sb.reverse().toString()
+}
+
+fun roundVnd(amount: Double, step: Long): Long {
+    if (step <= 1L) return amount.roundToLong()
+    return ((amount / step.toDouble()).roundToLong()) * step
+}
+
+fun parsePriceInput(raw: String): Double? {
+    val cleaned = raw.replace(" ", "")
+        .replace(".", "")
+        .replace(",", "")
+        .replace("₫", "")
+        .trim()
+    return cleaned.toLongOrNull()?.toDouble()
+}
+
+private val threadLocalDateFormatter = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat =
+        SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
 }
 
 fun formatTimestamp(epochMillis: Long): String {
-    val formatter = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault())
-    return formatter.format(Date(epochMillis))
+    return threadLocalDateFormatter.get()?.format(Date(epochMillis)) ?: ""
 }
 
 fun formatByteSize(bytes: Long): String {

@@ -22,7 +22,7 @@ import com.example.data.local.entity.SyncQueueEntity
         SyncQueueEntity::class,
         AppSettingEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class SnapKeepDatabase : RoomDatabase() {
@@ -42,6 +42,14 @@ abstract class SnapKeepDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE entries ADD COLUMN extraImagesJson TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE entries ADD COLUMN isCompleted INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE entries ADD COLUMN checklistJson TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         @Volatile
         private var INSTANCE: SnapKeepDatabase? = null
 
@@ -52,7 +60,8 @@ abstract class SnapKeepDatabase : RoomDatabase() {
                     SnapKeepDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

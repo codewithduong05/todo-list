@@ -33,11 +33,16 @@ interface ConnectivityMonitor {
     val isOnline: StateFlow<Boolean>
 }
 
-class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
-    private val connectivityManager =
-        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+class AndroidConnectivityMonitor(
+    context: Context,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+) : ConnectivityMonitor {
+    private val appContext = context.applicationContext
+    private val connectivityManager by lazy {
+        appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    }
 
-    private val _isOnline = MutableStateFlow(checkCurrentConnectivity())
+    private val _isOnline = MutableStateFlow(true)
     override val isOnline: StateFlow<Boolean> = _isOnline
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
@@ -59,11 +64,14 @@ class AndroidConnectivityMonitor(context: Context) : ConnectivityMonitor {
     }
 
     init {
-        runCatching {
-            val request = NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build()
-            connectivityManager.registerNetworkCallback(request, callback)
+        scope.launch {
+            runCatching {
+                _isOnline.value = checkCurrentConnectivity()
+                val request = NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build()
+                connectivityManager.registerNetworkCallback(request, callback)
+            }
         }
     }
 
@@ -261,12 +269,15 @@ class SyncManager(
                                 localImagePath = local?.localImagePath ?: remote.localImagePath,
                                 thumbnailPath = local?.thumbnailPath ?: remote.thumbnailPath,
                                 cloudImageUrl = remote.cloudImageUrl,
+                                extraImagesJson = remote.extraImagesJson,
                                 categoryId = remote.categoryId,
                                 price = remote.price,
                                 color = remote.color,
                                 isPinned = remote.isPinned,
                                 isArchived = remote.isArchived,
                                 isDeleted = false,
+                                isCompleted = remote.isCompleted,
+                                checklistJson = remote.checklistJson,
                                 createdAt = remote.createdAt,
                                 updatedAt = remote.updatedAt,
                                 syncStatus = SyncStatus.SYNCED.value,

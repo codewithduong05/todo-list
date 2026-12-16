@@ -118,11 +118,18 @@ class ImageStorageManager(private val context: Context) {
         )
     }
 
-    fun deleteEntryImages(localImagePath: String?, thumbnailPath: String?) {
+    fun deleteEntryImages(
+        localImagePath: String?,
+        thumbnailPath: String?,
+        extraImagePaths: List<String> = emptyList()
+    ) {
         localImagePath?.let { path ->
             runCatching { File(path).takeIf { it.exists() }?.delete() }
         }
         thumbnailPath?.let { path ->
+            runCatching { File(path).takeIf { it.exists() }?.delete() }
+        }
+        extraImagePaths.forEach { path ->
             runCatching { File(path).takeIf { it.exists() }?.delete() }
         }
     }

@@ -6,22 +6,31 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.SnapKeepDatabase
 import com.example.data.local.entity.CategoryEntity
 import com.example.data.local.entity.EntryEntity
+import com.example.data.model.ChecklistItemDto
 import com.example.data.model.EntryBackupDto
 import com.example.data.model.EntryType
 import com.example.data.model.SyncStatus
 import com.example.data.repository.SnapKeepRepository
+import com.example.data.repository.parseChecklist
 import com.example.data.sync.CloudSyncBackend
 import com.example.data.sync.ConnectivityMonitor
 import com.example.data.sync.SyncManager
+import com.example.ui.components.formatPrice
+import com.example.ui.components.parsePriceInput
+import com.example.ui.components.roundVnd
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -70,7 +79,9 @@ class SnapKeepSyncAndRepositoryTest {
 
     @After
     fun tearDown() {
-        syncScope.cancel()
+        runBlocking {
+            syncScope.coroutineContext[Job]?.cancelAndJoin()
+        }
         database.close()
     }
 
@@ -285,6 +296,45 @@ class SnapKeepSyncAndRepositoryTest {
         assertEquals(1, importedEntries)
         assertEquals(1, importedCategories)
         assertEquals("Warranty Note", repository.getEntry(note.id)?.title)
+    }
+
+    @Test
+    fun taskChecklistStepsAutoCompleteTaskWhenAllDone() = runTest {
+        val steps = listOf(
+            ChecklistItemDto(id = "s1", text = "Chụp ảnh sản phẩm", isDone = false),
+            ChecklistItemDto(id = "s2", text = "Nhập giá làm tròn", isDone = false)
+        )
+        val task = repository.saveEntry(
+            type = EntryType.TASK,
+            title = "Đăng bán bàn phím",
+            description = "",
+            localImagePath = null,
+            thumbnailPath = null,
+            categoryId = null,
+            price = null,
+            color = "mint",
+            checklistJson = Json.encodeToString(steps)
+        )
+
+        repository.toggleChecklistItem(task.id, "s1")
+        val afterFirst = repository.getEntry(task.id)!!
+        assertFalse(afterFirst.isCompleted)
+        assertEquals(1, parseChecklist(afterFirst.checklistJson).count { it.isDone })
+
+        repository.toggleChecklistItem(task.id, "s2")
+        val afterSecond = repository.getEntry(task.id)!!
+        assertTrue(afterSecond.isCompleted)
+        assertEquals(2, parseChecklist(afterSecond.checklistJson).count { it.isDone })
+    }
+
+    @Test
+    fun vndFormattingUsesSpacesAndRoundingRoundsCleanly() {
+        assertEquals("150 000 ₫", formatPrice(150000.0))
+        assertEquals("1 250 000 ₫", formatPrice(1250000.0))
+        assertEquals(150000.0, parsePriceInput("150 000 ₫")!!, 0.01)
+        assertEquals(150_000L, roundVnd(148_400.0, 10_000L))
+        assertEquals(200_000L, roundVnd(189_000.0, 50_000L))
+        assertEquals(123_000L, roundVnd(123_450.0, 1_000L))
     }
 
     private class FakeConnectivityMonitor(initialOnline: Boolean) : ConnectivityMonitor {

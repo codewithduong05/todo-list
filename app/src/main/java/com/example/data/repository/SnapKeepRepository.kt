@@ -8,6 +8,7 @@ import com.example.data.local.entity.EntryEntity
 import com.example.data.local.entity.SyncQueueEntity
 import com.example.data.media.ImageStorageManager
 import com.example.data.model.CategoryBackupDto
+import com.example.data.model.ChecklistItemDto
 import com.example.data.model.EntryBackupDto
 import com.example.data.model.EntryType
 import com.example.data.model.SnapKeepBackupPayload
@@ -87,10 +88,13 @@ class SnapKeepRepository(
         description: String,
         localImagePath: String?,
         thumbnailPath: String?,
+        extraImagesJson: String = "[]",
         categoryId: String?,
         price: Double?,
         color: String,
-        isPinned: Boolean = false
+        isPinned: Boolean = false,
+        isCompleted: Boolean = false,
+        checklistJson: String = "[]"
     ): EntryEntity {
         val now = clock()
         return database.withTransaction {
@@ -113,12 +117,15 @@ class SnapKeepRepository(
                 localImagePath = localImagePath,
                 thumbnailPath = thumbnailPath,
                 cloudImageUrl = if (imageChanged) null else existing?.cloudImageUrl,
+                extraImagesJson = extraImagesJson,
                 categoryId = categoryId,
                 price = price,
                 color = color,
                 isPinned = existing?.isPinned ?: isPinned,
                 isArchived = existing?.isArchived ?: false,
                 isDeleted = false,
+                isCompleted = isCompleted,
+                checklistJson = checklistJson,
                 createdAt = existing?.createdAt ?: now,
                 updatedAt = now,
                 syncStatus = nextStatus.value,
@@ -139,6 +146,27 @@ class SnapKeepRepository(
     suspend fun togglePin(entryId: String) {
         mutateEntry(entryId) { current, now ->
             current.copy(isPinned = !current.isPinned, updatedAt = now)
+        }
+    }
+
+    suspend fun toggleTaskCompleted(entryId: String) {
+        mutateEntry(entryId) { current, now ->
+            current.copy(isCompleted = !current.isCompleted, updatedAt = now)
+        }
+    }
+
+    suspend fun toggleChecklistItem(entryId: String, itemId: String) {
+        mutateEntry(entryId) { current, now ->
+            val items = parseChecklist(current.checklistJson)
+            val updatedItems = items.map { item ->
+                if (item.id == itemId) item.copy(isDone = !item.isDone) else item
+            }
+            val allDone = updatedItems.isNotEmpty() && updatedItems.all { it.isDone }
+            current.copy(
+                checklistJson = json.encodeToString(updatedItems),
+                isCompleted = if (updatedItems.isNotEmpty()) allDone else current.isCompleted,
+                updatedAt = now
+            )
         }
     }
 
@@ -213,7 +241,8 @@ class SnapKeepRepository(
             entryDao.hardDeleteById(entryId)
         }
         if (existing != null) {
-            imageStorage?.deleteEntryImages(existing.localImagePath, existing.thumbnailPath)
+            val extraPaths = parseExtraImagePaths(existing.extraImagesJson)
+            imageStorage?.deleteEntryImages(existing.localImagePath, existing.thumbnailPath, extraPaths)
         }
     }
 
@@ -320,12 +349,15 @@ class SnapKeepRepository(
                         localImagePath = dto.localImagePath,
                         thumbnailPath = dto.thumbnailPath,
                         cloudImageUrl = dto.cloudImageUrl,
+                        extraImagesJson = dto.extraImagesJson,
                         categoryId = dto.categoryId,
                         price = dto.price,
                         color = dto.color,
                         isPinned = dto.isPinned,
                         isArchived = dto.isArchived,
                         isDeleted = dto.isDeleted,
+                        isCompleted = dto.isCompleted,
+                        checklistJson = dto.checklistJson,
                         createdAt = dto.createdAt,
                         updatedAt = dto.updatedAt,
                         syncStatus = SyncStatus.PENDING_CREATE.value,
@@ -441,18 +473,35 @@ fun EntryEntity.toBackupDto(): EntryBackupDto = EntryBackupDto(
     localImagePath = localImagePath,
     thumbnailPath = thumbnailPath,
     cloudImageUrl = cloudImageUrl,
+    extraImagesJson = extraImagesJson,
     categoryId = categoryId,
     price = price,
     color = color,
     isPinned = isPinned,
     isArchived = isArchived,
     isDeleted = isDeleted,
+    isCompleted = isCompleted,
+    checklistJson = checklistJson,
     createdAt = createdAt,
     updatedAt = updatedAt,
     syncStatus = syncStatus,
     localVersion = localVersion,
     cloudVersion = cloudVersion
 )
+
+private val sharedJson = Json { ignoreUnknownKeys = true }
+
+fun parseChecklist(raw: String): List<ChecklistItemDto> =
+    runCatching {
+        if (raw.isBlank() || raw == "[]") emptyList()
+        else sharedJson.decodeFromString<List<ChecklistItemDto>>(raw)
+    }.getOrDefault(emptyList())
+
+fun parseExtraImagePaths(raw: String): List<String> =
+    runCatching {
+        if (raw.isBlank() || raw == "[]") emptyList()
+        else sharedJson.decodeFromString<List<String>>(raw)
+    }.getOrDefault(emptyList())
 
 fun CategoryEntity.toBackupDto(): CategoryBackupDto = CategoryBackupDto(
     id = id,

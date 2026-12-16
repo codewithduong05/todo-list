@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 enum class HomeFilter {
-    ALL, NOTES, PRODUCTS, ARCHIVED, TRASH
+    ALL, NOTES, PRODUCTS, TASKS, ARCHIVED, TRASH
 }
 
 data class HomeUiState(
@@ -92,6 +92,7 @@ class SnapKeepViewModel(
             HomeFilter.ALL -> active
             HomeFilter.NOTES -> active.filter { it.type == EntryType.NOTE.value }
             HomeFilter.PRODUCTS -> active.filter { it.type == EntryType.PRODUCT.value }
+            HomeFilter.TASKS -> active.filter { it.type == EntryType.TASK.value }
             HomeFilter.ARCHIVED -> archived
             HomeFilter.TRASH -> deleted
         }
@@ -175,12 +176,8 @@ class SnapKeepViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
-    init {
-        refreshStorageInfo()
-    }
-
     fun refreshStorageInfo() {
-        viewModelScope.launch {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             _storageBytes.value = imageStorage.calculateSavedStorageBytes()
             _deviceVaultId.value = repository.getOrCreateDeviceVaultId()
         }
@@ -224,10 +221,13 @@ class SnapKeepViewModel(
         description: String,
         localImagePath: String?,
         thumbnailPath: String?,
+        extraImagesJson: String = "[]",
         categoryId: String?,
         price: Double?,
         color: String,
         isPinned: Boolean,
+        isCompleted: Boolean = false,
+        checklistJson: String = "[]",
         onSaved: (EntryEntity) -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -238,20 +238,36 @@ class SnapKeepViewModel(
                 description = description,
                 localImagePath = localImagePath,
                 thumbnailPath = thumbnailPath,
+                extraImagesJson = extraImagesJson,
                 categoryId = categoryId,
                 price = price,
                 color = color,
-                isPinned = isPinned
+                isPinned = isPinned,
+                isCompleted = isCompleted,
+                checklistJson = checklistJson
             )
-            refreshStorageInfo()
-            syncManager.syncNow()
             onSaved(saved)
+            syncManager.syncNow()
         }
     }
 
     fun togglePin(entryId: String) {
         viewModelScope.launch {
             repository.togglePin(entryId)
+            syncManager.syncNow()
+        }
+    }
+
+    fun toggleTaskCompleted(entryId: String) {
+        viewModelScope.launch {
+            repository.toggleTaskCompleted(entryId)
+            syncManager.syncNow()
+        }
+    }
+
+    fun toggleChecklistItem(entryId: String, itemId: String) {
+        viewModelScope.launch {
+            repository.toggleChecklistItem(entryId, itemId)
             syncManager.syncNow()
         }
     }

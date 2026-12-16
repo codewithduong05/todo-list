@@ -15,6 +15,7 @@
     <string name="filter_all">All</string>
     <string name="filter_notes">Notes</string>
     <string name="filter_products">Products</string>
+    <string name="filter_tasks">Tasks</string>
     <string name="filter_archived">Archived</string>
     <string name="filter_trash">Trash</string>
     <string name="section_pinned">Pinned</string>
@@ -31,6 +32,7 @@
     <!-- FABs & Actions -->
     <string name="fab_new_note">New Note</string>
     <string name="fab_new_product">New Product</string>
+    <string name="fab_new_task">New Task</string>
     <string name="action_add_product">Add Product</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
@@ -46,25 +48,43 @@
     <string name="action_clear_search">Clear search</string>
     <string name="action_retry_sync">Sync Now</string>
 
-    <!-- Note & Product Editor / Detail -->
+    <!-- Note, Product & Task Editor / Detail -->
     <string name="editor_new_note_title">New Note</string>
     <string name="editor_edit_note_title">Edit Note</string>
     <string name="editor_new_product_title">Add Product</string>
     <string name="editor_edit_product_title">Edit Product</string>
+    <string name="editor_new_task_title">New Task</string>
+    <string name="editor_edit_task_title">Edit Task</string>
     <string name="label_title">Title</string>
     <string name="label_product_name">Product name</string>
+    <string name="label_task_name">Task title</string>
     <string name="label_description">Notes or description</string>
-    <string name="label_price">Price (optional)</string>
+    <string name="label_price">Price (VND, optional)</string>
+    <string name="label_price_preview">Formatted: %1$s</string>
+    <string name="btn_round_1k">Round 1k</string>
+    <string name="btn_round_10k">Round 10k</string>
+    <string name="btn_round_50k">Round 50k</string>
+    <string name="btn_times_1k">× 1 000</string>
+    <string name="btn_add_10k">+10k</string>
+    <string name="btn_add_50k">+50k</string>
+    <string name="btn_add_100k">+100k</string>
+    <string name="label_checklist">Checklist steps</string>
+    <string name="hint_add_step">Add a task step…</string>
+    <string name="btn_add_step">Add</string>
+    <string name="label_task_done">Completed</string>
+    <string name="label_task_todo">To do</string>
     <string name="label_category">Category</string>
     <string name="label_no_category">Uncategorized</string>
     <string name="label_card_color">Card tint</string>
-    <string name="label_photo">Photo</string>
+    <string name="label_photo">Photos</string>
     <string name="btn_take_photo">Camera</string>
     <string name="btn_pick_gallery">Gallery</string>
+    <string name="btn_add_more_photo">Add photo</string>
     <string name="btn_remove_photo">Remove photo</string>
-    <string name="validation_title_required">Please enter a title or product name.</string>
+    <string name="validation_title_required">Please enter a title or name.</string>
     <string name="product_detail_title">Product Details</string>
     <string name="note_detail_title">Note Details</string>
+    <string name="task_detail_title">Task Details</string>
     <string name="meta_version_format">Local v%1$d • Cloud v%2$d</string>
     <string name="meta_updated_format">Updated %1$s</string>
     <string name="msg_saved_locally">Saved locally</string>

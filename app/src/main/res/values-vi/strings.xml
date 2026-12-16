@@ -15,6 +15,7 @@
     <string name="filter_all">Tất cả</string>
     <string name="filter_notes">Ghi chú</string>
     <string name="filter_products">Sản phẩm</string>
+    <string name="filter_tasks">Công việc</string>
     <string name="filter_archived">Lưu trữ</string>
     <string name="filter_trash">Thùng rác</string>
     <string name="section_pinned">Đã ghim</string>
@@ -31,6 +32,7 @@
     <!-- FABs & Actions -->
     <string name="fab_new_note">Ghi chú mới</string>
     <string name="fab_new_product">Sản phẩm mới</string>
+    <string name="fab_new_task">Việc mới</string>
     <string name="action_add_product">Thêm sản phẩm</string>
     <string name="action_save">Lưu</string>
     <string name="action_cancel">Hủy</string>
@@ -46,25 +48,43 @@
     <string name="action_clear_search">Xóa tìm kiếm</string>
     <string name="action_retry_sync">Đồng bộ ngay</string>
 
-    <!-- Note & Product Editor / Detail -->
+    <!-- Note, Product & Task Editor / Detail -->
     <string name="editor_new_note_title">Ghi chú mới</string>
     <string name="editor_edit_note_title">Sửa ghi chú</string>
     <string name="editor_new_product_title">Thêm sản phẩm</string>
     <string name="editor_edit_product_title">Sửa sản phẩm</string>
+    <string name="editor_new_task_title">Việc cần làm mới</string>
+    <string name="editor_edit_task_title">Sửa công việc</string>
     <string name="label_title">Tiêu đề</string>
     <string name="label_product_name">Tên sản phẩm</string>
+    <string name="label_task_name">Tên công việc</string>
     <string name="label_description">Nội dung hoặc mô tả</string>
-    <string name="label_price">Giá (tùy chọn)</string>
+    <string name="label_price">Giá tiền (VNĐ, tùy chọn)</string>
+    <string name="label_price_preview">Hiển thị: %1$s</string>
+    <string name="btn_round_1k">Tròn 1k</string>
+    <string name="btn_round_10k">Tròn 10k</string>
+    <string name="btn_round_50k">Tròn 50k</string>
+    <string name="btn_times_1k">× 1 000</string>
+    <string name="btn_add_10k">+10k</string>
+    <string name="btn_add_50k">+50k</string>
+    <string name="btn_add_100k">+100k</string>
+    <string name="label_checklist">Các bước thực hiện</string>
+    <string name="hint_add_step">Thêm đầu việc…</string>
+    <string name="btn_add_step">Thêm</string>
+    <string name="label_task_done">Đã xong</string>
+    <string name="label_task_todo">Chưa xong</string>
     <string name="label_category">Danh mục</string>
     <string name="label_no_category">Chưa phân loại</string>
     <string name="label_card_color">Màu thẻ</string>
     <string name="label_photo">Hình ảnh</string>
     <string name="btn_take_photo">Máy ảnh</string>
     <string name="btn_pick_gallery">Thư viện</string>
+    <string name="btn_add_more_photo">Thêm ảnh</string>
     <string name="btn_remove_photo">Gỡ ảnh</string>
-    <string name="validation_title_required">Vui lòng nhập tiêu đề hoặc tên sản phẩm.</string>
+    <string name="validation_title_required">Vui lòng nhập tiêu đề hoặc tên.</string>
     <string name="product_detail_title">Chi tiết sản phẩm</string>
     <string name="note_detail_title">Chi tiết ghi chú</string>
+    <string name="task_detail_title">Chi tiết công việc</string>
     <string name="meta_version_format">Local v%1$d • Cloud v%2$d</string>
     <string name="meta_updated_format">Cập nhật %1$s</string>
     <string name="msg_saved_locally">Đã lưu trên thiết bị</string>

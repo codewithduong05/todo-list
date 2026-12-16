@@ -14,7 +14,7 @@ interface EntryDao {
         """
         SELECT * FROM entries
         WHERE isDeleted = 0 AND isArchived = 0
-        ORDER BY isPinned DESC, updatedAt DESC
+        ORDER BY isPinned DESC, isCompleted ASC, updatedAt DESC
         """
     )
     fun observeActiveEntries(): Flow<List<EntryEntity>>

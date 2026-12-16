@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -77,8 +78,10 @@ fun HomeScreen(
     onCategorySelect: (String?) -> Unit,
     onToggleGridView: () -> Unit,
     onEntryClick: (String) -> Unit,
+    onToggleTaskDone: (String) -> Unit,
     onNewNote: () -> Unit,
     onNewProduct: () -> Unit,
+    onNewTask: () -> Unit,
     onSyncClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -189,6 +192,7 @@ fun HomeScreen(
                         HomeFilter.ALL -> stringResource(R.string.filter_all)
                         HomeFilter.NOTES -> stringResource(R.string.filter_notes)
                         HomeFilter.PRODUCTS -> stringResource(R.string.filter_products)
+                        HomeFilter.TASKS -> stringResource(R.string.filter_tasks)
                         HomeFilter.ARCHIVED -> stringResource(R.string.filter_archived)
                         HomeFilter.TRASH -> stringResource(R.string.filter_trash)
                     }
@@ -249,12 +253,17 @@ fun HomeScreen(
                         item(span = StaggeredGridItemSpan.FullLine) {
                             SectionLabel(text = stringResource(R.string.section_pinned))
                         }
-                        items(uiState.pinnedEntries, key = { "pin_${it.id}" }) { entry ->
+                        items(
+                            items = uiState.pinnedEntries,
+                            key = { "pin_${it.id}" },
+                            contentType = { it.type }
+                        ) { entry ->
                             EntryCard(
                                 entry = entry,
                                 category = entry.categoryId?.let { uiState.categoryMap[it] },
                                 isGrid = true,
-                                onClick = { onEntryClick(entry.id) }
+                                onClick = { onEntryClick(entry.id) },
+                                onToggleTaskDone = onToggleTaskDone
                             )
                         }
                     }
@@ -269,12 +278,17 @@ fun HomeScreen(
                                 }
                             )
                         }
-                        items(uiState.regularEntries, key = { it.id }) { entry ->
+                        items(
+                            items = uiState.regularEntries,
+                            key = { it.id },
+                            contentType = { it.type }
+                        ) { entry ->
                             EntryCard(
                                 entry = entry,
                                 category = entry.categoryId?.let { uiState.categoryMap[it] },
                                 isGrid = true,
-                                onClick = { onEntryClick(entry.id) }
+                                onClick = { onEntryClick(entry.id) },
+                                onToggleTaskDone = onToggleTaskDone
                             )
                         }
                     }
@@ -292,12 +306,17 @@ fun HomeScreen(
                 ) {
                     if (uiState.pinnedEntries.isNotEmpty()) {
                         item { SectionLabel(text = stringResource(R.string.section_pinned)) }
-                        items(uiState.pinnedEntries, key = { "pin_${it.id}" }) { entry ->
+                        items(
+                            items = uiState.pinnedEntries,
+                            key = { "pin_${it.id}" },
+                            contentType = { it.type }
+                        ) { entry ->
                             EntryCard(
                                 entry = entry,
                                 category = entry.categoryId?.let { uiState.categoryMap[it] },
                                 isGrid = false,
-                                onClick = { onEntryClick(entry.id) }
+                                onClick = { onEntryClick(entry.id) },
+                                onToggleTaskDone = onToggleTaskDone
                             )
                         }
                     }
@@ -311,12 +330,17 @@ fun HomeScreen(
                                 }
                             )
                         }
-                        items(uiState.regularEntries, key = { it.id }) { entry ->
+                        items(
+                            items = uiState.regularEntries,
+                            key = { it.id },
+                            contentType = { it.type }
+                        ) { entry ->
                             EntryCard(
                                 entry = entry,
                                 category = entry.categoryId?.let { uiState.categoryMap[it] },
                                 isGrid = false,
-                                onClick = { onEntryClick(entry.id) }
+                                onClick = { onEntryClick(entry.id) },
+                                onToggleTaskDone = onToggleTaskDone
                             )
                         }
                     }
@@ -324,7 +348,7 @@ fun HomeScreen(
             }
         }
 
-        // One-handed dual FAB speed-dial
+        // One-handed triple FAB speed-dial (Task, Product, Note)
         Column(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -337,6 +361,17 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    ExtendedFloatingActionButton(
+                        onClick = {
+                            fabMenuOpen = false
+                            onNewTask()
+                        },
+                        icon = { Icon(Icons.Filled.TaskAlt, contentDescription = null) },
+                        text = { Text(stringResource(R.string.fab_new_task)) },
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.testTag("fab_new_task")
+                    )
                     ExtendedFloatingActionButton(
                         onClick = {
                             fabMenuOpen = false
