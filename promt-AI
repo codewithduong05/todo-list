@@ -1,0 +1,504 @@
+# BUILD FLUTTER APP — SNAPKEEP
+## Offline-First + Online Cloud Synchronization
+
+Bạn là Senior Flutter Developer, Software Architect và UI/UX Designer.
+
+Hãy xây dựng ứng dụng Flutter tên **SnapKeep**, lấy cảm hứng từ Google Keep nhưng có khả năng quản lý ghi chú và lưu sản phẩm thông qua hình ảnh.
+
+Mục tiêu là tạo một ứng dụng thực tế, tối ưu, hoạt động hoàn chỉnh ở cả hai chế độ OFFLINE và ONLINE.
+
+ĐẶC BIỆT:
+- KHÔNG có màn hình đăng nhập.
+- KHÔNG yêu cầu đăng ký tài khoản.
+- KHÔNG yêu cầu email hoặc mật khẩu.
+- Mở ứng dụng là sử dụng ngay.
+- Không phụ thuộc Internet để sử dụng các tính năng cơ bản.
+- Khi có mạng, tự động đồng bộ dữ liệu lên Cloud.
+- Không mất dữ liệu khi mất kết nối Internet.
+
+# 1. TECH STACK
+
+Bắt buộc sử dụng:
+
+- Flutter Stable.
+- Dart Null Safety.
+- Material 3.
+- Riverpod: State Management.
+- GoRouter: Navigation.
+- Drift + SQLite: Local Database.
+- Firebase Firestore: Cloud Database.
+- Firebase Storage: Cloud Image Storage.
+- Firebase Anonymous Authentication: định danh thiết bị chạy ngầm, không có giao diện đăng nhập.
+- connectivity_plus: theo dõi trạng thái mạng.
+- image_picker: camera và thư viện ảnh.
+- cached_network_image: cache ảnh online.
+- path_provider: quản lý tệp cục bộ.
+- uuid: tạo ID.
+- intl: định dạng ngày tháng.
+- flutter_image_compress: tối ưu ảnh.
+
+Sử dụng các phiên bản package tương thích.
+
+Không sử dụng React, Next.js hoặc Kotlin. Toàn bộ ứng dụng phải là Flutter và Dart.
+
+# 2. TRIẾT LÝ KIẾN TRÚC: OFFLINE-FIRST
+
+SQLite là nguồn dữ liệu chính (Source of Truth).
+
+Không được phụ thuộc trực tiếp vào Firebase để hiển thị giao diện.
+
+Tất cả thao tác CRUD phải được thực hiện trên local database trước.
+
+Luồng hoạt động:
+
+Người dùng thao tác
+→ Lưu SQLite
+→ UI cập nhật ngay lập tức
+→ Đánh dấu dữ liệu cần đồng bộ
+→ Khi có Internet, Sync Engine xử lý
+→ Upload lên Firebase
+→ Đánh dấu đã đồng bộ.
+
+Nếu không có mạng:
+- Ghi dữ liệu vào SQLite.
+- Đưa thao tác vào hàng đợi đồng bộ.
+- Không chặn người dùng.
+- Không hiển thị lỗi nghiêm trọng nếu chỉ là mất Internet.
+- Không xóa dữ liệu cục bộ.
+
+Nếu có mạng:
+- Đồng bộ tự động.
+- Không cần người dùng nhấn nút Save lần thứ hai.
+- Không tạo dữ liệu trùng lặp.
+- Có thể tiếp tục sử dụng app trong khi đồng bộ.
+
+# 3. DATABASE ARCHITECTURE
+
+Sử dụng SQLite qua Drift.
+
+Tạo các bảng:
+
+## entries
+
+- id: UUID.
+- type: note hoặc product.
+- title.
+- description.
+- localImagePath.
+- cloudImageUrl.
+- categoryId.
+- price.
+- color.
+- isPinned.
+- isArchived.
+- isDeleted.
+- createdAt.
+- updatedAt.
+- syncStatus.
+- localVersion.
+- cloudVersion.
+
+syncStatus gồm:
+- pending_create.
+- pending_update.
+- pending_delete.
+- synced.
+- sync_error.
+
+## categories
+
+- id.
+- name.
+- color.
+- createdAt.
+- updatedAt.
+
+## sync_queue
+
+- id.
+- entityId.
+- operation.
+- payload.
+- createdAt.
+- retryCount.
+- lastError.
+
+## app_settings
+
+- key.
+- value.
+
+Yêu cầu:
+- Tất cả dữ liệu quan trọng được lưu cục bộ.
+- Giao dịch database phải an toàn.
+- ID duy nhất được tạo ở phía thiết bị.
+- Không phụ thuộc timestamp của điện thoại để tạo ID.
+- Hỗ trợ migration database khi cập nhật ứng dụng.
+
+# 4. SYNCHRONIZATION ENGINE
+
+Đây là thành phần quan trọng nhất của ứng dụng.
+
+Xây dựng SyncManager riêng biệt.
+
+Chức năng:
+
+1. Theo dõi kết nối Internet.
+2. Khi ứng dụng khởi động, kiểm tra dữ liệu đang chờ đồng bộ.
+3. Khi mạng được khôi phục, tự động chạy SyncManager.
+4. Đồng bộ dữ liệu theo từng bản ghi.
+5. Đồng bộ hình ảnh.
+6. Đánh dấu trạng thái sau khi đồng bộ thành công.
+7. Retry khi upload thất bại.
+8. Không upload trùng lặp.
+9. Có cơ chế xử lý xung đột.
+10. Không làm gián đoạn thao tác của người dùng.
+
+Không chỉ kiểm tra trạng thái Wi-Fi hoặc Mobile Data. Phải xử lý trường hợp có kết nối mạng nhưng Firebase không truy cập được.
+
+## Conflict Resolution
+
+MVP sử dụng chính sách:
+
+- Mỗi entry có UUID ổn định.
+- Mỗi lần sửa tăng localVersion.
+- Mọi thao tác có updatedAt.
+- Dùng phiên bản để nhận biết bản ghi đã thay đổi.
+- Khi phát hiện xung đột, ưu tiên bản cập nhật mới nhất dựa trên server timestamp nếu có thể xác định thứ tự đáng tin cậy.
+- Không tự ý ghi đè bản dữ liệu chưa đồng bộ.
+- Xóa mềm trước, đồng bộ tombstone rồi mới xóa dữ liệu Cloud.
+- Mọi thao tác phải idempotent.
+
+Thiết kế SyncManager độc lập với Firebase để có thể thay backend trong tương lai.
+
+# 5. IMAGE MANAGEMENT
+
+Người dùng có thể thêm ảnh bằng:
+
+- Camera.
+- Gallery.
+- Chọn ảnh có sẵn.
+
+Luồng:
+
+1. Chụp hoặc chọn ảnh.
+2. Nén ảnh.
+3. Lưu ảnh vào thư mục riêng của ứng dụng.
+4. Lưu đường dẫn localImagePath trong SQLite.
+5. Hiển thị ảnh ngay lập tức.
+6. Khi có Internet, upload lên Firebase Storage.
+7. Nhận URL.
+8. Cập nhật cloudImageUrl.
+9. Đánh dấu ảnh đã đồng bộ.
+
+Quan trọng:
+
+- Khi offline, vẫn xem được ảnh.
+- Không xóa ảnh local sau khi upload thành công.
+- Nếu upload thất bại, giữ ảnh local.
+- Nếu mất mạng giữa lúc upload, có thể thử lại.
+- Không tạo nhiều file ảnh giống nhau do retry.
+- Có cơ chế dọn dẹp ảnh khi người dùng xóa vĩnh viễn dữ liệu.
+- Ưu tiên tải ảnh thumbnail khi hiển thị Grid View.
+
+# 6. UI/UX
+
+Lấy cảm hứng từ Google Keep nhưng thiết kế thương hiệu riêng.
+
+Phong cách:
+- Minimalist.
+- Material 3.
+- Card bo góc.
+- Màu pastel.
+- Tối ưu thao tác bằng một tay.
+- Light Mode và Dark Mode.
+- Responsive.
+
+Home Screen:
+
+AppBar:
+- Logo SnapKeep.
+- Search.
+- Grid/List toggle.
+- Sync status indicator.
+
+Nội dung:
+- Pinned.
+- All Entries.
+- Hỗ trợ NOTE và PRODUCT.
+- Grid View và List View.
+- Card hiển thị ảnh, tên và nội dung ngắn.
+- Phân loại bằng màu sắc hoặc nhãn.
+
+Bottom Navigation:
+- Home.
+- Products.
+- Categories.
+- Settings.
+
+Nút Floating Action Button:
+- New Note.
+- New Product.
+
+# 7. NOTE FEATURES
+
+Người dùng có thể:
+
+- Tạo ghi chú.
+- Sửa tiêu đề.
+- Sửa nội dung.
+- Thêm ảnh.
+- Đổi màu.
+- Pin / Unpin.
+- Archive / Unarchive.
+- Xóa mềm.
+- Khôi phục.
+- Tìm kiếm.
+- Gán danh mục.
+
+Tất cả tính năng phải hoạt động offline.
+
+# 8. PRODUCT FEATURES
+
+Đây là tính năng nổi bật.
+
+Thêm sản phẩm bằng hình ảnh:
+
+1. Nhấn Add Product.
+2. Chọn Camera hoặc Gallery.
+3. Preview hình ảnh.
+4. Nhập tên sản phẩm.
+5. Nhập mô tả tùy chọn.
+6. Chọn danh mục.
+7. Nhập giá tùy chọn.
+8. Nhấn Save.
+
+Sau khi lưu:
+- Xuất hiện ngay trên Home.
+- Có ảnh thumbnail.
+- Có Product Detail Screen.
+- Có thể sửa hoặc xóa.
+- Có thể tìm kiếm.
+- Có thể lưu offline.
+- Khi online tự động đồng bộ.
+
+MVP chỉ cần một ảnh đại diện cho mỗi sản phẩm.
+
+# 9. SEARCH AND CATEGORY
+
+Tìm kiếm nội bộ bằng SQLite.
+
+Hỗ trợ:
+- Tìm theo tên.
+- Tìm theo mô tả.
+- Tìm theo danh mục.
+- Lọc NOTE.
+- Lọc PRODUCT.
+
+Danh mục:
+- Tạo.
+- Sửa.
+- Xóa.
+- Lọc dữ liệu.
+
+Tìm kiếm vẫn phải hoạt động khi offline.
+
+# 10. SYNC STATUS UI
+
+Hiển thị trạng thái đồng bộ rõ ràng.
+
+Các trạng thái:
+
+- Offline: Không có kết nối Internet.
+- Synced: Dữ liệu đã đồng bộ.
+- Syncing: Đang đồng bộ.
+- Pending: Có dữ liệu chưa đồng bộ.
+- Error: Đồng bộ thất bại, sẽ thử lại.
+
+Có thể hiển thị trạng thái trên AppBar hoặc Settings.
+
+Ví dụ:
+
+Offline Mode:
+"Bạn đang ngoại tuyến. Mọi thay đổi được lưu trên thiết bị."
+
+Online Mode:
+"Tất cả dữ liệu đã được đồng bộ."
+
+Pending:
+"Còn 5 mục đang chờ đồng bộ."
+
+Không sử dụng popup gây phiền khi người dùng mất mạng.
+
+# 11. CLOUD ARCHITECTURE
+
+Sử dụng Firebase.
+
+Không tạo giao diện Authentication.
+
+Firebase Anonymous Authentication chỉ chạy nền để xác định danh tính cài đặt ứng dụng và bảo vệ dữ liệu.
+
+Firestore:
+- Lưu metadata của NOTE và PRODUCT.
+- Mỗi thiết bị có một namespace dữ liệu riêng.
+- Có cơ chế đồng bộ và kiểm tra phiên bản.
+
+Storage:
+- Lưu hình ảnh.
+- Mỗi thiết bị có thư mục riêng.
+- Phân quyền truy cập theo anonymous UID.
+
+Security Rules:
+- Chỉ cho phép anonymous authenticated UID truy cập dữ liệu thuộc UID đó.
+- Kiểm tra quyền đọc và ghi.
+- Không cho phép truy cập dữ liệu của thiết bị khác.
+
+Lưu ý quan trọng:
+MVP không có tài khoản nên Cloud sync gắn với một cài đặt ứng dụng. Không tuyên bố rằng dữ liệu tự động đồng bộ giữa các điện thoại khác nhau.
+
+Chuẩn bị kiến trúc để sau này bổ sung Pair Device bằng QR Code mà không cần xây lại database.
+
+# 12. SETTINGS
+
+Không có tài khoản người dùng.
+
+Settings gồm:
+
+- Theme: Light / Dark / System.
+- Sync Status.
+- Last Sync Time.
+- Pending Uploads.
+- Storage Usage.
+- Backup Data.
+- Export Data.
+- Import Backup.
+- Clear Local Cache.
+- App Version.
+
+Đặc biệt:
+- Export dữ liệu thành file backup.
+- Có thể khôi phục backup.
+- Không xóa database khi Clear Cache.
+- Phải có xác nhận trước khi xóa dữ liệu.
+
+# 13. MVP ACCEPTANCE TESTS
+
+Bắt buộc kiểm thử các trường hợp:
+
+TEST 1:
+- Tắt Internet.
+- Mở app.
+- Tạo ghi chú.
+- Đóng app.
+- Mở lại.
+- Ghi chú vẫn tồn tại.
+
+TEST 2:
+- Tắt Internet.
+- Chọn ảnh từ Gallery.
+- Tạo sản phẩm.
+- Ảnh vẫn xem được sau khi đóng và mở app.
+
+TEST 3:
+- Tạo 10 sản phẩm offline.
+- Bật Internet.
+- SyncManager tự động upload.
+- Không trùng lặp.
+- Trạng thái chuyển thành Synced.
+
+TEST 4:
+- Đang upload ảnh.
+- Tắt Internet.
+- App không crash.
+- Ảnh local vẫn còn.
+- Khi bật mạng, tự động thử lại.
+
+TEST 5:
+- Có dữ liệu Cloud.
+- Cài đặt ứng dụng có dữ liệu Cloud tương ứng.
+- Thực hiện đồng bộ và cập nhật local database.
+
+TEST 6:
+- Sửa một sản phẩm offline nhiều lần.
+- Khi online chỉ đồng bộ trạng thái mới nhất.
+- Không làm mất thay đổi.
+
+TEST 7:
+- Xóa một sản phẩm offline.
+- Khi online đồng bộ thao tác xóa.
+- Không để sản phẩm xuất hiện trở lại do sync cũ.
+
+TEST 8:
+- Chuyển giữa Wi-Fi và Mobile Data.
+- SyncManager không tạo nhiều tiến trình đồng bộ đồng thời.
+
+# 14. PERFORMANCE
+
+Ưu tiên thiết bị Android cấu hình thấp.
+
+- Tránh tải ảnh dung lượng lớn.
+- Sử dụng thumbnail.
+- Lazy loading.
+- Không rebuild toàn bộ Home Screen.
+- Phân trang khi dữ liệu lớn.
+- Database indexing.
+- Không chạy sync liên tục.
+- Chỉ đồng bộ dữ liệu thay đổi.
+- Giới hạn số upload đồng thời.
+- Không giữ toàn bộ ảnh trong RAM.
+
+# 15. IMPLEMENTATION PHASES
+
+Phase 1:
+Flutter project, Material 3, architecture, SQLite.
+
+Phase 2:
+NOTE CRUD và PRODUCT CRUD hoàn chỉnh offline.
+
+Phase 3:
+Image Picker, local image storage, compression.
+
+Phase 4:
+Firebase setup, anonymous identity, Firestore và Storage.
+
+Phase 5:
+SyncManager, retry, conflict resolution.
+
+Phase 6:
+Search, categories, settings, backup.
+
+Phase 7:
+Testing, performance optimization và sửa lỗi.
+
+Không bỏ qua phase offline để làm cloud trước.
+
+# 16. FINAL REQUIREMENTS
+
+- Tạo mã nguồn Flutter thực tế.
+- Không chỉ tạo UI demo.
+- Không cần login.
+- Không dùng mock database thay cho SQLite.
+- Không dùng fake synchronization.
+- Offline phải hoạt động độc lập.
+- Online phải upload và sync thực tế.
+- Không xóa dữ liệu local khi mất mạng.
+- Không tạo nút bấm giả.
+- Không để TODO thay thế tính năng cốt lõi.
+- Có README hướng dẫn cài đặt.
+- Có Firebase Security Rules.
+- Có Database Migration.
+- Có Unit Tests cho SyncManager.
+- Có Widget Tests cho các luồng quan trọng.
+
+Chạy:
+flutter pub get
+dart format .
+flutter analyze
+flutter test
+
+Nếu môi trường không có Firebase credentials, tạo đầy đủ phần tích hợp và hướng dẫn cấu hình, không giả vờ đã kết nối thành công.
+
+BẮT ĐẦU:
+Trước tiên xây dựng kiến trúc Offline-first và hoàn thiện SQLite CRUD. Tiếp theo mới tích hợp Firebase và SyncManager.
+
+Ưu tiên tuyệt đối tính ổn định, dữ liệu không mất và trải nghiệm sử dụng đơn giản.
