@@ -1,0 +1,8 @@
+{
+  "name": "SnapKeep",
+  "description": "Offline-first visual notes and product catalog app with local SQLite storage, image compression, categories, and backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

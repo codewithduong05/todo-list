@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapKeep</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_products">Sản phẩm</string>
+    <string name="nav_categories">Danh mục</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Home & Search -->
+    <string name="search_hint">Tìm ghi chú và sản phẩm…</string>
+    <string name="toggle_grid_view">Chuyển sang dạng lưới</string>
+    <string name="toggle_list_view">Chuyển sang danh sách</string>
+    <string name="filter_all">Tất cả</string>
+    <string name="filter_notes">Ghi chú</string>
+    <string name="filter_products">Sản phẩm</string>
+    <string name="filter_archived">Lưu trữ</string>
+    <string name="filter_trash">Thùng rác</string>
+    <string name="section_pinned">Đã ghim</string>
+    <string name="section_all_entries">Tất cả mục</string>
+    <string name="section_archived">Đã lưu trữ</string>
+    <string name="section_trash">Thùng rác</string>
+    <string name="empty_home_title">Kho lưu trữ ngoại tuyến sẵn sàng</string>
+    <string name="empty_home_subtitle">Tạo ghi chú nhanh hoặc chụp ảnh sản phẩm. Mọi dữ liệu được lưu trực tiếp vào SQLite trên thiết bị.</string>
+    <string name="empty_products_title">Chưa có sản phẩm nào</string>
+    <string name="empty_products_subtitle">Nhấn Thêm sản phẩm để chụp ảnh hoặc chọn từ thư viện.</string>
+    <string name="empty_search_title">Không tìm thấy kết quả</string>
+    <string name="empty_search_subtitle">Thử từ khóa, danh mục hoặc bộ lọc khác.</string>
+
+    <!-- FABs & Actions -->
+    <string name="fab_new_note">Ghi chú mới</string>
+    <string name="fab_new_product">Sản phẩm mới</string>
+    <string name="action_add_product">Thêm sản phẩm</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_delete_forever">Xóa vĩnh viễn</string>
+    <string name="action_restore">Khôi phục</string>
+    <string name="action_pin">Ghim</string>
+    <string name="action_unpin">Bỏ ghim</string>
+    <string name="action_archive">Lưu trữ</string>
+    <string name="action_unarchive">Bỏ lưu trữ</string>
+    <string name="action_edit">Sửa</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_clear_search">Xóa tìm kiếm</string>
+    <string name="action_retry_sync">Đồng bộ ngay</string>
+
+    <!-- Note & Product Editor / Detail -->
+    <string name="editor_new_note_title">Ghi chú mới</string>
+    <string name="editor_edit_note_title">Sửa ghi chú</string>
+    <string name="editor_new_product_title">Thêm sản phẩm</string>
+    <string name="editor_edit_product_title">Sửa sản phẩm</string>
+    <string name="label_title">Tiêu đề</string>
+    <string name="label_product_name">Tên sản phẩm</string>
+    <string name="label_description">Nội dung hoặc mô tả</string>
+    <string name="label_price">Giá (tùy chọn)</string>
+    <string name="label_category">Danh mục</string>
+    <string name="label_no_category">Chưa phân loại</string>
+    <string name="label_card_color">Màu thẻ</string>
+    <string name="label_photo">Hình ảnh</string>
+    <string name="btn_take_photo">Máy ảnh</string>
+    <string name="btn_pick_gallery">Thư viện</string>
+    <string name="btn_remove_photo">Gỡ ảnh</string>
+    <string name="validation_title_required">Vui lòng nhập tiêu đề hoặc tên sản phẩm.</string>
+    <string name="product_detail_title">Chi tiết sản phẩm</string>
+    <string name="note_detail_title">Chi tiết ghi chú</string>
+    <string name="meta_version_format">Local v%1$d • Cloud v%2$d</string>
+    <string name="meta_updated_format">Cập nhật %1$s</string>
+    <string name="msg_saved_locally">Đã lưu trên thiết bị</string>
+    <string name="msg_moved_to_trash">Đã chuyển vào thùng rác</string>
+    <string name="msg_restored">Đã khôi phục</string>
+    <string name="msg_deleted_permanently">Đã xóa vĩnh viễn</string>
+    <string name="msg_camera_error">Không thể mở máy ảnh</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Danh mục</string>
+    <string name="category_add">Thêm danh mục</string>
+    <string name="category_edit">Sửa danh mục</string>
+    <string name="category_name_hint">Tên danh mục</string>
+    <string name="category_delete_title">Xóa danh mục?</string>
+    <string name="category_delete_msg">Các mục thuộc danh mục này sẽ chuyển sang chưa phân loại.</string>
+    <string name="category_empty">Chưa có danh mục. Tạo danh mục để phân loại ghi chú và sản phẩm.</string>
+    <string name="category_item_count">%1$d mục</string>
+
+    <!-- Sync Status -->
+    <string name="sync_status_offline">Ngoại tuyến</string>
+    <string name="sync_status_synced">Đã đồng bộ</string>
+    <string name="sync_status_syncing">Đang đồng bộ</string>
+    <string name="sync_status_pending">Chờ đồng bộ</string>
+    <string name="sync_status_error">Lỗi đồng bộ</string>
+    <string name="sync_status_local_only">Lưu cục bộ</string>
+
+    <string name="sync_banner_offline">Bạn đang ngoại tuyến. Mọi thay đổi được lưu trên thiết bị.</string>
+    <string name="sync_banner_synced">Tất cả dữ liệu đã được đồng bộ.</string>
+    <string name="sync_banner_syncing">Đang đồng bộ dữ liệu…</string>
+    <string name="sync_banner_pending">Còn %1$d mục đang chờ đồng bộ.</string>
+    <string name="sync_banner_local_only">Chế độ SQLite cục bộ (chưa cấu hình Cloud). Còn %1$d mục trong hàng đợi.</string>
+    <string name="sync_banner_error">Đồng bộ tạm dừng (%1$d mục chờ). Sẽ tự động thử lại.</string>
+
+    <!-- Settings & Backup -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_section_appearance">Giao diện</string>
+    <string name="settings_theme">Chủ đề</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_dark">Tối</string>
+    <string name="theme_system">Hệ thống</string>
+    <string name="settings_section_sync">Đồng bộ &amp; Lưu trữ</string>
+    <string name="settings_sync_status">Trạng thái đồng bộ</string>
+    <string name="settings_last_sync">Lần đồng bộ cuối</string>
+    <string name="settings_last_sync_never">Chưa đồng bộ</string>
+    <string name="settings_pending_uploads">Hàng đợi chờ tải</string>
+    <string name="settings_storage_usage">Dung lượng ảnh</string>
+    <string name="settings_section_backup">Sao lưu &amp; Khôi phục</string>
+    <string name="settings_export_data">Xuất bản sao lưu (JSON)</string>
+    <string name="settings_import_backup">Nhập bản sao lưu</string>
+    <string name="settings_clear_cache">Xóa bộ nhớ đệm</string>
+    <string name="settings_clear_cache_desc">Chỉ xóa tệp tạm từ máy ảnh, không xóa SQLite hay ảnh đã lưu.</string>
+    <string name="settings_reset_all">Xóa toàn bộ dữ liệu</string>
+    <string name="settings_reset_confirm_title">Xóa toàn bộ dữ liệu cục bộ?</string>
+    <string name="settings_reset_confirm_msg">Thao tác này xóa vĩnh viễn toàn bộ ghi chú, sản phẩm, danh mục và ảnh trên thiết bị.</string>
+    <string name="settings_app_version">Phiên bản ứng dụng</string>
+    <string name="settings_device_id">Mã thiết bị</string>
+    <string name="msg_export_success">Đã xuất bản sao lưu (%1$d mục)</string>
+    <string name="msg_export_failed">Không thể xuất bản sao lưu</string>
+    <string name="msg_import_success">Đã nhập %1$d mục và %2$d danh mục</string>
+    <string name="msg_import_failed">Tệp sao lưu không hợp lệ</string>
+    <string name="msg_cache_cleared">Đã xóa %1$s bộ nhớ đệm tạm</string>
+</resources>

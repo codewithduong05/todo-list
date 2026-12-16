@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapKeep</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_products">Products</string>
+    <string name="nav_categories">Categories</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home & Search -->
+    <string name="search_hint">Search notes and products…</string>
+    <string name="toggle_grid_view">Switch to grid view</string>
+    <string name="toggle_list_view">Switch to list view</string>
+    <string name="filter_all">All</string>
+    <string name="filter_notes">Notes</string>
+    <string name="filter_products">Products</string>
+    <string name="filter_archived">Archived</string>
+    <string name="filter_trash">Trash</string>
+    <string name="section_pinned">Pinned</string>
+    <string name="section_all_entries">All Entries</string>
+    <string name="section_archived">Archived</string>
+    <string name="section_trash">Trash</string>
+    <string name="empty_home_title">Your offline vault is ready</string>
+    <string name="empty_home_subtitle">Capture a quick note or snap a product photo. Everything saves straight to SQLite on your device.</string>
+    <string name="empty_products_title">No products captured yet</string>
+    <string name="empty_products_subtitle">Tap Add Product to photograph an item or pick from your gallery.</string>
+    <string name="empty_search_title">No matching items</string>
+    <string name="empty_search_subtitle">Try another keyword, category, or filter.</string>
+
+    <!-- FABs & Actions -->
+    <string name="fab_new_note">New Note</string>
+    <string name="fab_new_product">New Product</string>
+    <string name="action_add_product">Add Product</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_delete_forever">Delete Forever</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_pin">Pin</string>
+    <string name="action_unpin">Unpin</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Unarchive</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_back">Navigate back</string>
+    <string name="action_clear_search">Clear search</string>
+    <string name="action_retry_sync">Sync Now</string>
+
+    <!-- Note & Product Editor / Detail -->
+    <string name="editor_new_note_title">New Note</string>
+    <string name="editor_edit_note_title">Edit Note</string>
+    <string name="editor_new_product_title">Add Product</string>
+    <string name="editor_edit_product_title">Edit Product</string>
+    <string name="label_title">Title</string>
+    <string name="label_product_name">Product name</string>
+    <string name="label_description">Notes or description</string>
+    <string name="label_price">Price (optional)</string>
+    <string name="label_category">Category</string>
+    <string name="label_no_category">Uncategorized</string>
+    <string name="label_card_color">Card tint</string>
+    <string name="label_photo">Photo</string>
+    <string name="btn_take_photo">Camera</string>
+    <string name="btn_pick_gallery">Gallery</string>
+    <string name="btn_remove_photo">Remove photo</string>
+    <string name="validation_title_required">Please enter a title or product name.</string>
+    <string name="product_detail_title">Product Details</string>
+    <string name="note_detail_title">Note Details</string>
+    <string name="meta_version_format">Local v%1$d • Cloud v%2$d</string>
+    <string name="meta_updated_format">Updated %1$s</string>
+    <string name="msg_saved_locally">Saved locally</string>
+    <string name="msg_moved_to_trash">Moved to trash</string>
+    <string name="msg_restored">Restored from trash</string>
+    <string name="msg_deleted_permanently">Deleted permanently</string>
+    <string name="msg_camera_error">Could not launch camera</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Categories</string>
+    <string name="category_add">Add Category</string>
+    <string name="category_edit">Edit Category</string>
+    <string name="category_name_hint">Category name</string>
+    <string name="category_delete_title">Delete category?</string>
+    <string name="category_delete_msg">Entries in this category will become uncategorized.</string>
+    <string name="category_empty">No categories yet. Create one to organize notes and products.</string>
+    <string name="category_item_count">%1$d items</string>
+
+    <!-- Sync Status -->
+    <string name="sync_status_offline">Offline</string>
+    <string name="sync_status_synced">Synced</string>
+    <string name="sync_status_syncing">Syncing</string>
+    <string name="sync_status_pending">Pending</string>
+    <string name="sync_status_error">Sync Error</string>
+    <string name="sync_status_local_only">Local Vault</string>
+
+    <string name="sync_banner_offline">You are offline. All changes are saved on this device.</string>
+    <string name="sync_banner_synced">All data is backed up and up to date.</string>
+    <string name="sync_banner_syncing">Syncing changes…</string>
+    <string name="sync_banner_pending">%1$d items queued in sync log.</string>
+    <string name="sync_banner_local_only">Local-only SQLite mode (cloud backend not configured). %1$d items queued.</string>
+    <string name="sync_banner_error">Sync paused (%1$d pending). Will retry automatically.</string>
+
+    <!-- Settings & Backup -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="settings_section_sync">Sync &amp; Storage</string>
+    <string name="settings_sync_status">Sync Status</string>
+    <string name="settings_last_sync">Last Sync Time</string>
+    <string name="settings_last_sync_never">Never</string>
+    <string name="settings_pending_uploads">Pending Queue</string>
+    <string name="settings_storage_usage">Image Storage</string>
+    <string name="settings_section_backup">Backup &amp; Restore</string>
+    <string name="settings_export_data">Export Backup (JSON)</string>
+    <string name="settings_import_backup">Import Backup</string>
+    <string name="settings_clear_cache">Clear Local Cache</string>
+    <string name="settings_clear_cache_desc">Clears temporary camera files without touching your SQLite database or saved photos.</string>
+    <string name="settings_reset_all">Clear All Local Data</string>
+    <string name="settings_reset_confirm_title">Erase all local data?</string>
+    <string name="settings_reset_confirm_msg">This permanently deletes all notes, products, categories, and local photos from this device.</string>
+    <string name="settings_app_version">App Version</string>
+    <string name="settings_device_id">Device Vault ID</string>
+    <string name="msg_export_success">Backup exported (%1$d entries)</string>
+    <string name="msg_export_failed">Could not export backup</string>
+    <string name="msg_import_success">Imported %1$d entries and %2$d categories</string>
+    <string name="msg_import_failed">Invalid backup file</string>
+    <string name="msg_cache_cleared">Cleared %1$s of temporary cache</string>
+</resources>
