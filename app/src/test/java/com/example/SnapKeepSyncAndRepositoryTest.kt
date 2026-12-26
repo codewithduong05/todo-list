@@ -15,7 +15,12 @@ import com.example.data.repository.parseChecklist
 import com.example.data.sync.CloudSyncBackend
 import com.example.data.sync.ConnectivityMonitor
 import com.example.data.sync.SyncManager
+import com.example.ui.components.RoundingLabelKey
+import com.example.ui.components.buildSmartVndScaleSuggestions
+import com.example.ui.components.buildVndRoundingSuggestions
+import com.example.ui.components.filterMatchingRecentPrices
 import com.example.ui.components.formatPrice
+import com.example.ui.components.formatVndWords
 import com.example.ui.components.parsePriceInput
 import com.example.ui.components.roundVnd
 import kotlinx.serialization.encodeToString
@@ -335,6 +340,60 @@ class SnapKeepSyncAndRepositoryTest {
         assertEquals(150_000L, roundVnd(148_400.0, 10_000L))
         assertEquals(200_000L, roundVnd(189_000.0, 50_000L))
         assertEquals(123_000L, roundVnd(123_450.0, 1_000L))
+    }
+
+    @Test
+    fun smartVndSuggestionsAndHistoryMatchingWorkAccurately() = runTest {
+        assertEquals(
+            listOf(45_000L, 450_000L, 4_500_000L),
+            buildSmartVndScaleSuggestions("45")
+        )
+        assertEquals(
+            listOf(12_500L, 125_000L, 1_250_000L),
+            buildSmartVndScaleSuggestions("1250")
+        )
+
+        val rounding = buildVndRoundingSuggestions(148_400L)
+        assertEquals(listOf(148_000L, 150_000L, 100_000L), rounding.map { it.targetAmount })
+        assertEquals(RoundingLabelKey.STEP_1K, rounding.first().labelKey)
+
+        assertEquals("150 nghìn đồng", formatVndWords(150_000L, isVietnamese = true))
+        assertEquals("1,25 triệu đồng", formatVndWords(1_250_000L, isVietnamese = true))
+
+        // Real SQLite recentPrices query ordering & deduplication
+        repository.saveEntry(
+            type = EntryType.PRODUCT,
+            title = "Item A",
+            description = "",
+            localImagePath = null,
+            thumbnailPath = null,
+            categoryId = null,
+            price = 55_000.0,
+            color = "default"
+        )
+        repository.saveEntry(
+            type = EntryType.PRODUCT,
+            title = "Item B",
+            description = "",
+            localImagePath = null,
+            thumbnailPath = null,
+            categoryId = null,
+            price = 150_000.0,
+            color = "default"
+        )
+        repository.saveEntry(
+            type = EntryType.PRODUCT,
+            title = "Item C",
+            description = "",
+            localImagePath = null,
+            thumbnailPath = null,
+            categoryId = null,
+            price = 150_000.0,
+            color = "default"
+        )
+        val recent = repository.recentPrices.first()
+        assertEquals(listOf(150_000L, 55_000L), recent)
+        assertEquals(listOf(150_000L), filterMatchingRecentPrices(recent, "15"))
     }
 
     private class FakeConnectivityMonitor(initialOnline: Boolean) : ConnectivityMonitor {

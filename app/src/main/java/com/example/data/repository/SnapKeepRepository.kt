@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
+import kotlin.math.roundToLong
 
 class SnapKeepRepository(
     private val database: SnapKeepDatabase,
@@ -44,6 +45,9 @@ class SnapKeepRepository(
     val categories: Flow<List<CategoryEntity>> = categoryDao.observeAll()
     val pendingQueueCount: Flow<Int> = syncQueueDao.observeQueueCount()
     val pendingEntryCount: Flow<Int> = entryDao.observePendingEntryCount()
+
+    val recentPrices: Flow<List<Long>> = entryDao.observeRecentPrices()
+        .map { raw -> raw.map { it.roundToLong() }.filter { it > 0L }.distinct().take(8) }
 
     val themePreference: Flow<ThemePreference> = settingDao
         .observeValue(KEY_THEME)

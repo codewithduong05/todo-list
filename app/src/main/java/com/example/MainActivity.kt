@@ -100,6 +100,7 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
     val productsState by viewModel.productsUiState.collectAsStateWithLifecycle()
     val settingsState by viewModel.settingsUiState.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val recentPrices by viewModel.recentPrices.collectAsStateWithLifecycle()
     val categoryCounts by viewModel.categoryEntryCounts.collectAsStateWithLifecycle()
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
 
@@ -345,6 +346,7 @@ fun SnapKeepAppShell(viewModel: SnapKeepViewModel) {
                                 existingEntry = existing,
                                 defaultCategoryId = args.defaultCategoryId,
                                 categories = categories,
+                                recentPrices = recentPrices,
                                 onCreateCameraTarget = viewModel::createCameraCaptureUri,
                                 onImportGalleryImage = viewModel::importGalleryImage,
                                 onCompressCameraFile = viewModel::compressCameraImage,

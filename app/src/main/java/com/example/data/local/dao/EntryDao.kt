@@ -49,6 +49,16 @@ interface EntryDao {
     @Query("SELECT * FROM entries WHERE id = :id LIMIT 1")
     fun observeById(id: String): Flow<EntryEntity?>
 
+    @Query(
+        """
+        SELECT price FROM entries
+        WHERE price IS NOT NULL AND price > 0 AND isDeleted = 0
+        ORDER BY updatedAt DESC
+        LIMIT 30
+        """
+    )
+    fun observeRecentPrices(): Flow<List<Double>>
+
     @Query("SELECT * FROM entries WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): EntryEntity?
 

@@ -10,8 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +39,6 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,10 +82,8 @@ import com.example.data.model.ChecklistItemDto
 import com.example.data.model.EntryType
 import com.example.data.repository.parseChecklist
 import com.example.data.repository.parseExtraImagePaths
-import com.example.ui.components.formatGroupedWithSpaces
-import com.example.ui.components.formatPrice
+import com.example.ui.components.VndPriceInputSection
 import com.example.ui.components.parsePriceInput
-import com.example.ui.components.roundVnd
 import com.example.ui.theme.CardTint
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlinx.coroutines.launch
@@ -97,13 +92,14 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryEditorScreen(
     entryType: EntryType,
     existingEntry: EntryEntity?,
     defaultCategoryId: String?,
     categories: List<CategoryEntity>,
+    recentPrices: List<Long> = emptyList(),
     onCreateCameraTarget: (String) -> Pair<Uri, File>,
     onImportGalleryImage: suspend (Uri, String) -> Result<StoredImagePaths>,
     onCompressCameraFile: suspend (File, String) -> Result<StoredImagePaths>,
@@ -132,9 +128,9 @@ fun EntryEditorScreen(
 
     var title by remember(existingEntry) { mutableStateOf(existingEntry?.title ?: "") }
     var description by remember(existingEntry) { mutableStateOf(existingEntry?.description ?: "") }
-    var priceText by remember(existingEntry) {
+    var priceDigits by remember(existingEntry) {
         mutableStateOf(
-            existingEntry?.price?.let { formatGroupedWithSpaces(it.toLong()) } ?: ""
+            existingEntry?.price?.toLong()?.takeIf { it > 0L }?.toString() ?: ""
         )
     }
     var selectedCategoryId by remember(existingEntry, defaultCategoryId) {
@@ -173,7 +169,7 @@ fun EntryEditorScreen(
         if (existingEntry != null) {
             title = existingEntry.title
             description = existingEntry.description
-            priceText = existingEntry.price?.let { formatGroupedWithSpaces(it.toLong()) } ?: ""
+            priceDigits = existingEntry.price?.toLong()?.takeIf { it > 0L }?.toString() ?: ""
             selectedCategoryId = existingEntry.categoryId
             selectedColor = existingEntry.color
             isPinned = existingEntry.isPinned
@@ -243,11 +239,7 @@ fun EntryEditorScreen(
     val bgColor = CardTint.fromKey(selectedColor).resolve(isDark)
     val isProduct = resolvedType == EntryType.PRODUCT
     val isTask = resolvedType == EntryType.TASK
-    val showPriceEditor = isProduct || localImagePath != null || priceText.isNotBlank()
-
-    fun updateFormattedPrice(newAmount: Long) {
-        priceText = if (newAmount <= 0L) "" else formatGroupedWithSpaces(newAmount)
-    }
+    val showPriceEditor = isProduct || localImagePath != null || priceDigits.isNotBlank()
 
     fun addChecklistStep() {
         val trimmed = newStepText.trim()
@@ -313,7 +305,7 @@ fun EntryEditorScreen(
                                 }
                                 return@Button
                             }
-                            val parsedPrice = parsePriceInput(priceText)
+                            val parsedPrice = parsePriceInput(priceDigits)
                             val finalChecklistJson = Json.encodeToString(checklistItems.toList())
                             val finalExtraImagesJson = Json.encodeToString(extraImagePaths.toList())
                             onSave(
@@ -622,87 +614,13 @@ fun EntryEditorScreen(
                     }
                 }
 
-                // VND Price Input with Space Grouping & Rounding Chips
+                // Smart VND Price Input with Live Completions, Recent Prices & Rounding
                 if (showPriceEditor) {
-                    val currentAmount = parsePriceInput(priceText) ?: 0.0
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = priceText,
-                            onValueChange = { raw ->
-                                val digitsOnly = raw.filter { it.isDigit() }
-                                val num = digitsOnly.toLongOrNull()
-                                priceText = if (num == null) "" else formatGroupedWithSpaces(num)
-                            },
-                            label = { Text(stringResource(R.string.label_price)) },
-                            supportingText = if (currentAmount > 0.0) {
-                                {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.label_price_preview,
-                                            formatPrice(currentAmount)
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
-                            } else null,
-                            suffix = { Text("₫") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("editor_price_input")
-                        )
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            AssistChip(
-                                onClick = {
-                                    val base = currentAmount.toLong()
-                                    if (base in 1L..9_999L) updateFormattedPrice(base * 1_000L)
-                                    else if (base == 0L) updateFormattedPrice(10_000L)
-                                },
-                                label = { Text(stringResource(R.string.btn_times_1k)) },
-                                modifier = Modifier.testTag("price_chip_times_1k")
-                            )
-                            AssistChip(
-                                onClick = { updateFormattedPrice(currentAmount.toLong() + 10_000L) },
-                                label = { Text(stringResource(R.string.btn_add_10k)) }
-                            )
-                            AssistChip(
-                                onClick = { updateFormattedPrice(currentAmount.toLong() + 50_000L) },
-                                label = { Text(stringResource(R.string.btn_add_50k)) }
-                            )
-                            AssistChip(
-                                onClick = { updateFormattedPrice(currentAmount.toLong() + 100_000L) },
-                                label = { Text(stringResource(R.string.btn_add_100k)) }
-                            )
-                            AssistChip(
-                                onClick = {
-                                    if (currentAmount > 0.0) updateFormattedPrice(roundVnd(currentAmount, 1_000L))
-                                },
-                                label = { Text(stringResource(R.string.btn_round_1k)) },
-                                modifier = Modifier.testTag("price_chip_round_1k")
-                            )
-                            AssistChip(
-                                onClick = {
-                                    if (currentAmount > 0.0) updateFormattedPrice(roundVnd(currentAmount, 10_000L))
-                                },
-                                label = { Text(stringResource(R.string.btn_round_10k)) },
-                                modifier = Modifier.testTag("price_chip_round_10k")
-                            )
-                            AssistChip(
-                                onClick = {
-                                    if (currentAmount > 0.0) updateFormattedPrice(roundVnd(currentAmount, 50_000L))
-                                },
-                                label = { Text(stringResource(R.string.btn_round_50k)) },
-                                modifier = Modifier.testTag("price_chip_round_50k")
-                            )
-                        }
-                    }
+                    VndPriceInputSection(
+                        rawDigits = priceDigits,
+                        recentPrices = recentPrices,
+                        onRawDigitsChange = { priceDigits = it }
+                    )
                 }
 
                 OutlinedTextField(

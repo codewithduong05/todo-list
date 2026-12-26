@@ -79,6 +79,9 @@ class SnapKeepViewModel(
     val categories: StateFlow<List<CategoryEntity>> = repository.categories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val recentPrices: StateFlow<List<Long>> = repository.recentPrices
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val homeUiState: StateFlow<HomeUiState> = combine(
         repository.activeEntries,
         repository.archivedEntries,
